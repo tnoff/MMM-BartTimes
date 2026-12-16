@@ -68,12 +68,25 @@ takes effect on a browser reload.
 
 ## CI
 
-GitHub Actions (`ci.yml`, PRs) runs `npm ci && npm test` on Node 20 and 22,
-plus shared workflows from `tnoff/github-workflows`: `trufflehog.yml`,
-`codeql.yml`, `check-workflow-contracts.yml`, and `bump-version.yml` on
-`renovate/dev-*` PRs (bumps `version` in `package.json`).
-`scheduled.yml` runs Renovate and branch cleanup; `notify-failure.yml` posts
-failures to Discord.
+Three workflows (plus `notify-failure.yml`, which posts failures to Discord and
+has to be its own file):
+
+- `ci.yml` (PRs): a change filter decides what runs. `npm ci && npm test` on
+  Node 20 and 22 and CodeQL run only when the module's source, tests or
+  `package.json`/`package-lock.json` changed (or a workflow did); the secret
+  scan always runs, and the workflow contracts check runs when `.github/`
+  changes. `bump-version.yml` runs on `renovate/dev-*` PRs (bumps `version` in
+  `package.json`). `CI result` is the one required status check.
+- `cd.yml` (push to `main`): asks fleet-mirror to push to the GitLab copy and
+  publishes the TechDocs (this site) when `docs/`, `mkdocs.yml`,
+  `catalog-info.yaml` or one of the root pages `docs/` links to changed.
+- `scheduled.yml` (weekly, or by hand): Renovate (the default for a manual run),
+  branch cleanup and the upstream check are separate jobs; the cron runs all
+  three.
+
+Renovate groups every CI-only update (action pins, shared workflow pins) into
+one `ci tooling` PR that never bumps the version; npm patch bumps get the `dev-`
+prefix and do.
 
 ## Releasing
 

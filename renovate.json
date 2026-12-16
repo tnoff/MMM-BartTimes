@@ -10,17 +10,14 @@
   ],
   "packageRules": [
     {
+      "description": "Patch bumps of the npm dependencies bump the version in package.json: ci.yml's bump-version job only fires on renovate/dev- branches. Scoped to npm so the CI-only updates (action pins, reusable-workflow pins) never get the prefix and stay in the fleet's single ci tooling group, which is also why there is no ci- prefix rule here: it would split that group into one PR per prefix.",
+      "matchManagers": [
+        "npm"
+      ],
       "matchUpdateTypes": [
         "patch"
       ],
       "additionalBranchPrefix": "dev-"
-    },
-    {
-      "description": "CI-only updates (action pins, reusable-workflow pins) change nothing that ships, so they must not cut a release. Listed last so it overrides the dev- prefix above; ci.yml's bump-version job only fires on renovate/dev-.",
-      "matchFileNames": [
-        ".github/**"
-      ],
-      "additionalBranchPrefix": "ci-"
     }
   ]
 }
