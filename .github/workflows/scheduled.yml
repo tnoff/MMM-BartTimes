@@ -1,16 +1,28 @@
 name: Scheduled
 
-# Dependency updates and branch pruning. Replaces the GitLab weekly pipeline
-# schedule, which was deactivated in terraform!243 when this repo became
-# GitHub-canonical.
+# Weekly Renovate, stale-branch cleanup and the upstream check. The cron runs all three; a manual run does Renovate
+# only by default, since that is nearly always the reason to run it by hand, and the others are opt-ins.
 #
-# The cron matches the schedule terraform derived for this repo, so the
-# cadence is unchanged by the move.
+# The cron matches the schedule terraform derived for this repo. The upstream check used to have a cron of its own
+# (Mondays); it now runs on this one.
 
 on:
   schedule:
     - cron: '10 3 * * 6'
   workflow_dispatch:
+    inputs:
+      renovate:
+        description: 'Run Renovate'
+        type: boolean
+        default: true
+      branch_cleanup:
+        description: 'Prune stale automation branches'
+        type: boolean
+        default: false
+      upstream_check:
+        description: 'Check whether LostVector/MMM-BartTimes has newer commits'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -18,17 +30,56 @@ permissions:
 jobs:
   renovate:
     name: Renovate
-    uses: tnoff/github-workflows/.github/workflows/renovate.yml@b1932282111367882be5ad0730eecbe379be3fe0
+    if: github.event_name == 'schedule' || inputs.renovate
+    uses: tnoff/github-workflows/.github/workflows/renovate.yml@7e08d473b47ec1055b5cbfd39d841acd8112ec1c  # renovate-v1.1.11
     secrets:
       app_client_id: ${{ secrets.CI_APP_CLIENT_ID }}
       app_private_key: ${{ secrets.CI_APP_PRIVATE_KEY }}
 
   branch-cleanup:
     name: Branch cleanup
-    uses: tnoff/github-workflows/.github/workflows/branch-cleanup.yml@b1932282111367882be5ad0730eecbe379be3fe0
+    if: github.event_name == 'schedule' || inputs.branch_cleanup
+    uses: tnoff/github-workflows/.github/workflows/branch-cleanup.yml@adea087c43d56fd13d5b1abf2d5f2ba3e695784d  # branch-cleanup-v1.0.0
     permissions:
       contents: write
       pull-requests: read
     with:
       age_days: 30
       dry_run: false
+
+  # Fails when LostVector/MMM-BartTimes master has commits newer than the SHA recorded in .upstream-sync.
+  # notify-failure.yml turns the failed scheduled run into a Discord message. Fork-only marker: upstream has no such
+  # file, so it cannot conflict when upstream is merged.
+  #
+  # A marker file is used instead of comparing branches because this repo only allows squash/rebase merges, so a sync
+  # PR never makes upstream's commits ancestors of main and a branch comparison would report "behind" forever.
+  #
+  # To clear a failure: merge upstream/master into a branch, resolve conflicts, set .upstream-sync to the upstream SHA
+  # you merged, and open a PR.
+  upstream-check:
+    name: Behind upstream?
+    if: github.event_name == 'schedule' || inputs.upstream_check
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compare .upstream-sync with LostVector/MMM-BartTimes master
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          synced=$(tr -d '[:space:]' < .upstream-sync)
+          behind=$(gh api "repos/LostVector/MMM-BartTimes/compare/${synced}...master" --jq .ahead_by)
+          echo "Last synced upstream commit: ${synced}"
+          echo "LostVector/MMM-BartTimes master is ${behind} commit(s) ahead of it."
+          if [ "$behind" -gt 0 ]; then
+            {
+              echo "### Fork is behind upstream by ${behind} commit(s)"
+              echo
+              gh api "repos/LostVector/MMM-BartTimes/compare/${synced}...master" \
+                --jq '.commits[] | "- `\(.sha[0:7])` \(.commit.message | split("\n")[0])"'
+            } | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "::error::LostVector/MMM-BartTimes master is ${behind} commit(s) ahead of .upstream-sync"
+            exit 1
+          fi
