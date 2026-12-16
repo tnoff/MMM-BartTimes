@@ -3,16 +3,16 @@
 # tnoff-backstage App can see, so adding this file is the whole of onboarding.
 # Nothing needs registering by hand, and it appears on the next 3h sweep.
 #
-# No annotations, deliberately. github.com/project-slug is DERIVED: the portal
-# registers AnnotateScmSlugEntityProcessor, which reads the slug off the location
-# this file was fetched from, so writing one here would duplicate something that
-# cannot go stale. The rest -- backstage.io/techdocs-ref, the kubernetes
-# selectors, the grafana selectors -- each assert that a target EXISTS, and none
-# of those targets do yet. They arrive with the plugins that read them.
+# github.com/project-slug is DERIVED: the portal registers AnnotateScmSlugEntityProcessor, which reads the slug
+# off the location this file was fetched from, so writing one here would duplicate something that cannot go
+# stale. backstage.io/techdocs-ref is set because mkdocs.yml and docs/ publish this repo's docs. The kubernetes
+# and grafana selectors each assert that a target EXISTS, and none of those do yet.
 apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
   name: MMM-BartTimes
+  annotations:
+    backstage.io/techdocs-ref: dir:.
   description: >-
     MagicMirror module showing upcoming BART departures for a station plus any active
     service advisories, and departures for other Bay Area agencies through the regional
