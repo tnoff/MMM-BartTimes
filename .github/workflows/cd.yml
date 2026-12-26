@@ -65,7 +65,7 @@ jobs:
       # false).
       - name: Mirror to GitLab
         if: ${{ !cancelled() }}
-        uses: tnoff/github-workflows/actions/mirror-dispatch@be837b32597f9024bac434524b8e1c2dd7264fb8  # action-mirror-dispatch-v1.0.0
+        uses: tnoff/github-workflows/actions/mirror-dispatch@51df9b52fd0599b867223e1c3a43c19ae4ee2391  # action-mirror-dispatch-v1.0.1
         with:
           app_client_id: ${{ secrets.CI_APP_CLIENT_ID }}
           app_private_key: ${{ secrets.CI_APP_PRIVATE_KEY }}
