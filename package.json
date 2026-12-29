@@ -21,7 +21,7 @@
   "homepage": "https://github.com/LostVector/MMM-BartTimes#readme",
   "dependencies": {
     "@opentelemetry/api": "^1.9.0",
-    "adm-zip": "^0.6.0",
+    "adm-zip": "^0.7.0",
     "csv-parse": "^7.0.0",
     "gtfs-realtime-bindings": "^3.0.0"
   },
