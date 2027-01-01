@@ -19,6 +19,6 @@ metadata:
     511 API. Loaded by MagicMirror; it has no process of its own.
 spec:
   type: library
-  system: shared-libraries
+  system: magic-mirror
   owner: group:default/admin
   lifecycle: production
